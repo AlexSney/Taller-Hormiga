@@ -8,9 +8,59 @@ public class Hormiga {
     private Estado estadoActual;
     private final List<String> historialTransiciones;
 
+    // Matriz de transición del autómata (13 estados x 10 alimentos)
+    private static final int[][] MATRIZ_TRANSICION = new int[13][10];
+
+    static {
+        // Por defecto, cualquier combinación incorrecta lleva a MUERTA (ID 12)
+        for (int i = 0; i < 13; i++) {
+            for (int j = 0; j < 10; j++) {
+                MATRIZ_TRANSICION[i][j] = Estado.MUERTA.getId();
+            }
+        }
+
+        // delta(L, p) = H
+        MATRIZ_TRANSICION[Estado.L.getId()][Alimento.p.getId()] = Estado.H.getId();
+
+        // Especializaciones: delta(H, alimento) -> adulto
+        MATRIZ_TRANSICION[Estado.H.getId()][Alimento.p.getId()] = Estado.S.getId();
+        MATRIZ_TRANSICION[Estado.H.getId()][Alimento.c.getId()] = Estado.Z.getId();
+        MATRIZ_TRANSICION[Estado.H.getId()][Alimento.h.getId()] = Estado.O.getId();
+        MATRIZ_TRANSICION[Estado.H.getId()][Alimento.i.getId()] = Estado.G.getId();
+        MATRIZ_TRANSICION[Estado.H.getId()][Alimento.n.getId()] = Estado.R.getId();
+
+        // Lazos de persistencia: delta(Adulto, alimentoBase) -> Adulto
+        MATRIZ_TRANSICION[Estado.S.getId()][Alimento.p.getId()] = Estado.S.getId();
+        MATRIZ_TRANSICION[Estado.Z.getId()][Alimento.c.getId()] = Estado.Z.getId();
+        MATRIZ_TRANSICION[Estado.O.getId()][Alimento.h.getId()] = Estado.O.getId();
+        MATRIZ_TRANSICION[Estado.G.getId()][Alimento.i.getId()] = Estado.G.getId();
+        MATRIZ_TRANSICION[Estado.R.getId()][Alimento.n.getId()] = Estado.R.getId();
+
+        // Mutaciones: delta(Adulto, alimentoMutante) -> Super
+        MATRIZ_TRANSICION[Estado.S.getId()][Alimento.py.getId()] = Estado.SS.getId();
+        MATRIZ_TRANSICION[Estado.Z.getId()][Alimento.cy.getId()] = Estado.ZS.getId();
+        MATRIZ_TRANSICION[Estado.O.getId()][Alimento.hx.getId()] = Estado.OS.getId();
+        MATRIZ_TRANSICION[Estado.G.getId()][Alimento.ix.getId()] = Estado.GS.getId();
+        MATRIZ_TRANSICION[Estado.R.getId()][Alimento.nx.getId()] = Estado.RS.getId();
+
+        // Persistencia de Super Castas: delta(Super, alimentoMutante) -> Super
+        MATRIZ_TRANSICION[Estado.SS.getId()][Alimento.py.getId()] = Estado.SS.getId();
+        MATRIZ_TRANSICION[Estado.ZS.getId()][Alimento.cy.getId()] = Estado.ZS.getId();
+        MATRIZ_TRANSICION[Estado.OS.getId()][Alimento.hx.getId()] = Estado.OS.getId();
+        MATRIZ_TRANSICION[Estado.GS.getId()][Alimento.ix.getId()] = Estado.GS.getId();
+        MATRIZ_TRANSICION[Estado.RS.getId()][Alimento.nx.getId()] = Estado.RS.getId();
+
+        // Regresiones: delta(Super, alimentoBase) -> Adulto normal
+        MATRIZ_TRANSICION[Estado.SS.getId()][Alimento.p.getId()] = Estado.S.getId();
+        MATRIZ_TRANSICION[Estado.ZS.getId()][Alimento.c.getId()] = Estado.Z.getId();
+        MATRIZ_TRANSICION[Estado.OS.getId()][Alimento.h.getId()] = Estado.O.getId();
+        MATRIZ_TRANSICION[Estado.GS.getId()][Alimento.i.getId()] = Estado.G.getId();
+        MATRIZ_TRANSICION[Estado.RS.getId()][Alimento.n.getId()] = Estado.R.getId();
+    }
+
     public Hormiga(int id) {
         this.id = id;
-        this.estadoActual = Estado.L; 
+        this.estadoActual = Estado.L;
         this.historialTransiciones = new ArrayList<>();
         this.historialTransiciones.add(Estado.L.name());
     }
@@ -27,13 +77,13 @@ public class Hormiga {
         return estadoActual == Estado.MUERTA;
     }
 
-    // Procesa el alimento y ejecuta la transición delta
     public void alimentar(Alimento alimento) {
         if (this.estaMuerta()) {
-            return; 
+            return;
         }
 
-        Estado estadoSiguiente = transicion(this.estadoActual, alimento);
+        int idProximoEstado = MATRIZ_TRANSICION[this.estadoActual.getId()][alimento.getId()];
+        Estado estadoSiguiente = Estado.getPorId(idProximoEstado);
 
         if (estadoSiguiente == Estado.MUERTA) {
             historialTransiciones.add(" -(" + alimento.name() + ")-> " + Estado.MUERTA.getNombre());
@@ -44,77 +94,6 @@ public class Hormiga {
         }
     }
 
-    // Autómata: Función de transición delta (d)
-    private Estado transicion(Estado q, Alimento a) {
-        switch (q) {
-            case L: // Larva
-                if (a == Alimento.p) return Estado.H;
-                break;
-
-            case H: // Hormiga
-                if (a == Alimento.p) return Estado.S;
-                if (a == Alimento.c) return Estado.Z;
-                if (a == Alimento.h) return Estado.O;
-                if (a == Alimento.i) return Estado.G;
-                if (a == Alimento.n) return Estado.R;
-                break;
-
-            case S: // Soldado
-                if (a == Alimento.p) return Estado.S;
-                if (a == Alimento.py) return Estado.SS;
-                break;
-
-            case Z: // Zángano
-                if (a == Alimento.c) return Estado.Z;
-                if (a == Alimento.cy) return Estado.ZS;
-                break;
-
-            case O: // Obrera
-                if (a == Alimento.h) return Estado.O;
-                if (a == Alimento.hx) return Estado.OS;
-                break;
-
-            case G: // Granjera
-                if (a == Alimento.i) return Estado.G;
-                if (a == Alimento.ix) return Estado.GS;
-                break;
-
-            case R: // Reina
-                if (a == Alimento.n) return Estado.R;
-                if (a == Alimento.nx) return Estado.RS;
-                break;
-
-            case SS: // Super Soldado
-                if (a == Alimento.py) return Estado.SS;
-                if (a == Alimento.p) return Estado.S;
-                break;
-
-            case ZS: // Super Zángano
-                if (a == Alimento.cy) return Estado.ZS;
-                if (a == Alimento.c) return Estado.Z;
-                break;
-
-            case OS: // Super Obrera
-                if (a == Alimento.hx) return Estado.OS;
-                if (a == Alimento.h) return Estado.O;
-                break;
-
-            case GS: // Super Granjera
-                if (a == Alimento.ix) return Estado.GS;
-                if (a == Alimento.i) return Estado.G;
-                break;
-
-            case RS: // Super Reina
-                if (a == Alimento.nx) return Estado.RS;
-                if (a == Alimento.n) return Estado.R;
-                break;
-
-            default:
-                return Estado.MUERTA;
-        }
-        return Estado.MUERTA; // Cualquier otra combinación errónea mata a la hormiga
-    }
-
     public void imprimirReporte() {
         System.out.println("----------------------------------------------------------------------");
         System.out.printf("HORMIGA N° %d:\n", id);
@@ -122,8 +101,7 @@ public class Hormiga {
         System.out.println(String.join("", historialTransiciones));
         System.out.printf("  [ESTADO FINAL]: %s (%s)\n", estadoActual.name(), estadoActual.getNombre());
         
-        // Determina si terminó en un estado final o de aceptación (F)
         boolean esAceptacion = estadoActual != Estado.L && estadoActual != Estado.H && estadoActual != Estado.MUERTA;
-        System.out.printf("  [ESTADO DE ACEPTACIÓN]: %s\n", esAceptacion ? "SÍ (Madurez / Super)" : "NO (Larva, Hormiga común o Muerta)");
+        System.out.printf("  [ESTADO DE ACEPTACIÓN]: %s\n", esAceptacion ? "SÍ (Madurez Alcanzada)" : "NO");
     }
 }
